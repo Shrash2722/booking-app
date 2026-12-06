@@ -1,55 +1,49 @@
-"use client"
+"use client";
 
-import { useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 
-const timeSlots = [
-  "10:00 AM",
-  "11:00 AM",
-  "12:00 PM",
-  "02:00 PM",
-  "03:00 PM",
-];
+import { bookingSchema, type BookingFormData } from "@/lib/booking.schema";
 
+const timeSlots = ["10:00 AM", "11:00 AM", "12:00 PM", "02:00 PM", "03:00 PM"];
 
 export default function Home() {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [date, setDate] = useState("");
-  const [selectedSlot, setSelectedSlot] = useState("");
+  const {
+    register,
+    handleSubmit: handleFormSubmit,
+    setValue,
+    control,
+    formState: { errors },
+  } = useForm<BookingFormData>({
+    resolver: zodResolver(bookingSchema),
+  });
 
-  async function handleBooking(event: React.FormEvent<HTMLFormElement>) {
-  event.preventDefault();
+  const selectedSlot = useWatch({
+    control,
+    name: "timeSlot",
+  });
 
-  const bookingData = {
-    name,
-    email,
-    date,
-    timeSlot: selectedSlot,
-  };
+  async function handleBooking(data: BookingFormData) {
+    try {
+      const response = await fetch("/api/bookings", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+      const result = await response.json();
 
-  try {
-    const response = await fetch("/api/bookings", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(bookingData),
-    });
-
-    const result = await response.json();
-
-    if (!response.ok) {
-      alert(result.message || "Booking failed");
-      return;
+      if (!response.ok) {
+        alert(result.message || "Booking Failed");
+        return;
+      }
+      alert(result.message);
+    } catch (error) {
+      console.error("Booking request failed:", error);
+      alert("Unable to connect to the server. Please try again.");
     }
-
-    alert(result.message);
-  } catch (error) {
-    console.error("Booking request failed:", error);
-    alert("Unable to connect to the server. Please try again.");
   }
-}
-
   return (
     <main className="min-h-screen bg-gray-100 px-4 py-12">
       <div className="mx-auto max-w-2xl rounded-xl bg-white p-8 shadow">
@@ -61,44 +55,56 @@ export default function Home() {
           Select your preferred date and time to book an appointment.
         </p>
 
-        <form  onSubmit={handleBooking} className="space-y-5">
+        <form onSubmit={handleFormSubmit(handleBooking)} className="space-y-5">
           <div>
-            <label className="mb-2 block font-medium text-gray-400">Your Name</label>
+            <label className="mb-2 block font-medium text-gray-400">
+              Your Name
+            </label>
             <input
               type="text"
-              value={name}
-              onChange={(event)=> setName(event.target.value)}
+              {...register("name")}
               placeholder="Enter your name"
-              required
               className="w-full rounded-lg border p-3 text-gray-400"
             />
+            {errors.name && (
+              <p className="mt-1 text-sm text-red-500">{errors.name.message}</p>
+            )}
           </div>
 
           <div>
-            <label className="mb-2 block font-medium text-gray-400">Email</label>
+            <label className="mb-2 block font-medium text-gray-400">
+              Email
+            </label>
             <input
               type="email"
-              value={email}
-              onChange={(event)=>setEmail(event.target.value)}
+              {...register("email")}
               placeholder="Enter your email"
-              required
               className="w-full rounded-lg border p-3 text-gray-400"
             />
+            {errors.email && (
+              <p className="mt-1 text-sm text-red-500">
+                {errors.email.message}
+              </p>
+            )}
           </div>
 
           <div>
-            <label className="mb-2 block font-medium text-gray-400">Booking Date</label>
+            <label className="mb-2 block font-medium text-gray-400">
+              Booking Date
+            </label>
             <input
               type="date"
-              value={date}
-              onChange={(event)=>setDate(event.target.value)}
+              {...register("date")}
               min={new Date().toISOString().split("T")[0]}
               required
               className="w-full rounded-lg border p-3 text-gray-400"
             />
+            {errors.date && (
+              <p className="mt-1 text-sm text-red-500">{errors.date.message}</p>
+            )}
           </div>
 
-           <div>
+          <div>
             <label className="mb-3 block font-medium text-gray-400">
               Available Time Slots
             </label>
@@ -108,7 +114,9 @@ export default function Home() {
                 <button
                   key={slot}
                   type="button"
-                  onClick={() => setSelectedSlot(slot)}
+                  onClick={() =>
+                    setValue("timeSlot", slot, { shouldValidate: true })
+                  }
                   className={`rounded-lg border p-3 transition text-gray-400 ${
                     selectedSlot === slot
                       ? "border-blue-600 bg-blue-600 text-white"
@@ -118,11 +126,16 @@ export default function Home() {
                   {slot}
                 </button>
               ))}
+              {errors.timeSlot && (
+                <p className="mt-1 text-sm text-red-500">
+                  {errors.timeSlot.message}
+                </p>
+              )}
             </div>
           </div>
 
           <button
-             type="submit"
+            type="submit"
             disabled={!selectedSlot}
             className="w-full rounded-lg bg-blue-600 p-3 font-semibold text-white hover:bg-blue-700"
           >
