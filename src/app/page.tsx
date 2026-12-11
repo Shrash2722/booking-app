@@ -55,7 +55,11 @@ export default function Home() {
           Select your preferred date and time to book an appointment.
         </p>
 
-        <form onSubmit={handleFormSubmit(handleBooking)} className="space-y-5">
+        <form
+          onSubmit={handleFormSubmit(handleBooking)}
+          className="space-y-5"
+          noValidate
+        >
           <div>
             <label className="mb-2 block font-medium text-gray-400">
               Your Name
@@ -126,17 +130,16 @@ export default function Home() {
                   {slot}
                 </button>
               ))}
-              {errors.timeSlot && (
-                <p className="mt-1 text-sm text-red-500">
-                  {errors.timeSlot.message}
-                </p>
-              )}
             </div>
+            {errors.timeSlot && (
+              <p className="mt-1 text-sm text-red-500">
+                {errors.timeSlot.message}
+              </p>
+            )}
           </div>
 
           <button
             type="submit"
-            disabled={!selectedSlot}
             className="w-full rounded-lg bg-blue-600 p-3 font-semibold text-white hover:bg-blue-700"
           >
             Book Appointment
