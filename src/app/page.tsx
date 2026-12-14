@@ -2,8 +2,8 @@
 
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-
 import { bookingSchema, type BookingFormData } from "@/lib/booking.schema";
+import { toast } from "sonner";
 
 const timeSlots = ["10:00 AM", "11:00 AM", "12:00 PM", "02:00 PM", "03:00 PM"];
 
@@ -13,6 +13,7 @@ export default function Home() {
     handleSubmit: handleFormSubmit,
     setValue,
     control,
+    reset,
     formState: { errors },
   } = useForm<BookingFormData>({
     resolver: zodResolver(bookingSchema),
@@ -35,13 +36,14 @@ export default function Home() {
       const result = await response.json();
 
       if (!response.ok) {
-        alert(result.message || "Booking Failed");
+        toast.error(result.message || "Booking failed");
         return;
       }
-      alert(result.message);
+      toast.success(result.message);
+      reset();
     } catch (error) {
       console.error("Booking request failed:", error);
-      alert("Unable to connect to the server. Please try again.");
+      toast.error("Unable to connect to the server. Please try again.");
     }
   }
   return (
